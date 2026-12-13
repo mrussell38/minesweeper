@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Minesweeper</title>
+<meta name="claude:search" content="A Minesweeper game with a built-in exact probability solver. Clear the minefield by revealing cells and flagging mines, with optional odds on every cell, hints, auto-solve and a game analysis. Four difficulty levels plus custom boards, chording, best times, and touch controls for phones. Classic grey tiles with red flags.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2a2723">
+<meta name="description" content="Minesweeper with an exact probability solver, hints and auto-solve.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#dcd6cc,#1a1816);--ink:light-dark(#1d1b19,#ece7df);--soft:light-dark(#5c564e,#a8a097);
+  --panel:light-dark(#efebe4,#25221f);--line:light-dark(#b9b1a5,#3d3934);
+  --cov:light-dark(#c3bcb0,#4a4540);--covhi:light-dark(#e6e1d8,#625c55);--covlo:light-dark(#8f877b,#2c2925);
+  --rev:light-dark(#efebe5,#2a2724);--grid:light-dark(#cfc8bd,#383430);
+  --red:#d6372b;--redsoft:light-dark(#f3c9c3,#5a2723);--accent:#1f7a6d;--accentink:#fff;
+  --n1:light-dark(#1f4fd1,#7ea2ff);--n2:light-dark(#1d7a2c,#6fd17f);--n3:light-dark(#d02a1e,#ff7b70);--n4:light-dark(#1b1d7a,#b9a6ff);
+  --n5:light-dark(#7a1a10,#ffa27a);--n6:light-dark(#0f7a7a,#5ed8d2);--n7:light-dark(#1d1b19,#f2eee8);--n8:light-dark(#6f6a63,#b5aea5);
+  --cs:32px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,select,input{font:inherit;color:inherit}
+main{max-width:1240px;margin:0 auto;padding:14px 16px 28px;display:grid;gap:12px;justify-items:center}
+header{width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+h1{font:700 34px/1.05 "Chakra Petch",system-ui,sans-serif;margin:0;letter-spacing:.01em}
+h1 span{color:var(--red)}
+.levels{display:flex;flex-wrap:wrap;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px}
+.levels button{border:0;background:none;border-radius:7px;padding:8px 12px;min-height:40px;cursor:pointer;font-weight:600;font-size:15px}
+.levels button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.levels small{display:block;font-weight:400;font-size:12px;opacity:.75;line-height:1.1}
+.game{display:grid;gap:10px;justify-items:center;max-width:100%}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px;width:100%}
+.count{font:700 26px/1 "Chakra Petch",monospace;min-width:4.2ch;display:flex;align-items:center;gap:6px}
+.count svg{width:20px;height:20px}
+#mines{color:var(--red)}#time{justify-content:flex-end}
+#face{width:52px;height:52px;border-radius:50%;border:2px solid var(--line);background:var(--cov);cursor:pointer;display:grid;place-items:center;
+  box-shadow:inset 2px 2px 0 var(--covhi),inset -2px -2px 0 var(--covlo)}
+#face:active{box-shadow:inset 2px 2px 0 var(--covlo)}
+#face svg{width:34px;height:34px}
+.odds{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;flex-wrap:wrap}
+#nextmove{font:600 17px/1.3 "Chakra Petch",monospace}
+#nextmove.good{color:light-dark(#1d7a2c,#6fd17f)}#nextmove.mid{color:light-dark(#9a6a00,#f0c14b)}#nextmove.bad{color:var(--red)}
+.switch{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:15px;font-weight:600;min-height:44px}
+.switch input{width:20px;height:20px;accent-color:var(--accent)}
+.wrap{max-width:100%;overflow:auto;border-radius:6px;-webkit-overflow-scrolling:touch}
+#board{display:grid;grid-template-columns:repeat(var(--cols),var(--cs));border:3px solid var(--covlo);background:var(--grid);
+  touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;width:max-content}
+.c{width:var(--cs);height:var(--cs);border:0;padding:0;margin:0;display:grid;place-items:center;cursor:pointer;
+  font:700 calc(var(--cs)*.56)/1 "Chakra Petch",monospace;background:var(--cov);
+  box-shadow:inset 2px 2px 0 var(--covhi),inset -2px -2px 0 var(--covlo);-webkit-tap-highlight-color:transparent}
+.c:focus-visible{outline:3px solid var(--accent);outline-offset:-3px;z-index:1}
+.c.o{background:var(--rev);box-shadow:inset 0 0 0 .5px var(--grid);cursor:default}
+.c.o.n{cursor:pointer}
+.c svg{width:62%;height:62%}
+.c.boom{background:var(--red)}
+.c.wrong{background:var(--redsoft)}
+.c.hint{outline:3px solid var(--accent);outline-offset:-3px;animation:pulse 1s ease-in-out infinite alternate}
+.c.hintflag{outline-color:var(--red)}
+@keyframes pulse{to{outline-offset:-6px}}
+.c.p{font-size:calc(var(--cs)*.36);color:#2b2620;box-shadow:inset 1px 1px 0 rgba(255,255,255,.4),inset -1px -1px 0 rgba(0,0,0,.25)}
+.p0{background:#9fe39a}.p1{background:#cfe88a}.p2{background:#f3e06a}.p3{background:#f6b25a}.p4{background:#f0794e}.p4{color:#fff!important}
+.psafe{background:#7ad37f}.pmine{background:#e9473b;color:#fff!important}
+.v1{color:var(--n1)}.v2{color:var(--n2)}.v3{color:var(--n3)}.v4{color:var(--n4)}.v5{color:var(--n5)}.v6{color:var(--n6)}.v7{color:var(--n7)}.v8{color:var(--n8)}
+.controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:100%}
+.btn{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:8px 16px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.btn:hover{border-color:var(--soft)}
+.btn:focus-visible,.levels button:focus-visible,#face:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accentink)}
+.btn.stop{background:var(--red);border-color:var(--red);color:#fff}
+.btn svg{width:18px;height:18px}
+#mode{min-width:9.5em;justify-content:center}
+#mode[data-mode=flag]{background:var(--red);border-color:var(--red);color:#fff}
+#msg{min-height:1.5em;max-width:44rem;text-align:center;color:var(--soft);font-size:15px}
+#msg b{color:var(--ink)}
+.below{width:100%;max-width:56rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:12px;margin-top:6px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.card h2{font:700 18px/1.2 "Chakra Petch",sans-serif;margin:0 0 6px}
+.card p,.card li{font-size:14px;color:var(--soft);margin:4px 0}
+.card ul{margin:0;padding-left:18px}
+.best{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;font-size:15px}
+.best b{font:700 16px "Chakra Petch",monospace}
+kbd{font:600 12px/1 ui-monospace,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:2px 5px;background:var(--bg)}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);padding:0;max-width:min(30rem,calc(100vw - 24px));width:100%}
+dialog::backdrop{background:rgba(20,18,16,.55)}
+.dlg{padding:18px 20px;display:grid;gap:10px}
+.dlg h2{font:700 24px/1.1 "Chakra Petch",sans-serif;margin:0}
+.dlg .rows{display:grid;grid-template-columns:1fr auto;gap:4px 16px;font-size:15px}
+.dlg .rows span:nth-child(even){font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.dlg .rows .h{grid-column:1/-1;font:700 13px/1 "Chakra Petch",sans-serif;color:var(--soft);margin-top:8px}
+.dlg .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
+.dlg label{display:grid;gap:4px;font-weight:600;font-size:14px}
+.dlg input{font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);min-height:44px}
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.note{font-size:13px;color:var(--soft)}
+@media (prefers-reduced-motion:reduce){.c.hint{animation:none}}
+@media (max-width:600px){h1{font-size:28px}.levels button{padding:6px 9px;font-size:14px}.count{font-size:22px}#face{width:46px;height:46px}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Mine<span>sweeper</span></h1>
+    <nav class="levels" id="levels" aria-label="Difficulty"></nav>
+  </header>
+
+  <section class="game" aria-label="Game">
+    <div class="bar">
+      <div class="count" id="mines" aria-label="Mines left"></div>
+      <button id="face" title="New game (N)" aria-label="New game"></button>
+      <div class="count" id="time" aria-label="Seconds"></div>
+    </div>
+    <div class="odds">
+      <div id="nextmove" aria-live="polite">Next move: —</div>
+      <label class="switch"><input type="checkbox" id="showodds"> Show odds on cells <kbd>P</kbd></label>
+    </div>
+    <div class="wrap" id="wrap"><div id="board" role="grid" aria-label="Minefield"></div></div>
+    <div id="msg" aria-live="polite">Tap or click any cell to start. The first click is always safe.</div>
+    <div class="controls">
+      <button class="btn" id="mode" data-mode="dig" title="Switch what a tap does (F)"></button>
+      <button class="btn primary" id="hint" title="Hint (H)"></button>
+      <button class="btn" id="auto" title="Auto-solve (A)"></button>
+      <button class="btn" id="analysis" title="Game analysis"></button>
+    </div>
+  </section>
+
+  <section class="below">
+    <div class="card">
+      <h2>Best times</h2>
+      <div class="best" id="best"></div>
+      <p>Games where you used Hint or Auto-Solve don't count.</p>
+    </div>
+    <div class="card">
+      <h2>How to play</h2>
+      <ul>
+        <li><b>Mouse:</b> click to reveal, right-click to flag, click a number to clear around it once its flags are placed.</li>
+        <li><b>Touch:</b> tap to reveal, hold to flag, or switch the Dig / Flag button. Tap a number to clear around it.</li>
+        <li><b>Keys:</b> <kbd>N</kbd> new game, <kbd>P</kbd> odds, <kbd>H</kbd> hint, <kbd>A</kbd> auto-solve, <kbd>F</kbd> dig / flag. On a cell: arrows move, <kbd>Space</kbd> reveal, <kbd>X</kbd> flag.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>About the odds</h2>
+      <p>Each number is the exact chance that a cell hides a mine, counted over every mine layout that fits the board and the mines left. A cell shows a check or a mine only when every layout agrees, so a 0.4% cell reads "&lt;1", never safe.</p>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlg"><div class="dlg" id="dlgbody"></div></dialog>
+
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
