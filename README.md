@@ -29,4 +29,5 @@ Serve the `web/` folder over HTTP, for example:
     cd web && python -m http.server 8000
 
 then open http://localhost:8000. To host it for phones, publish the `web/`
-folder with GitHub Pages or any static host (see `web/README.md`).
+folder with GitHub Pages: the workflow in `.github/workflows/pages.yml` does it once
+Pages is switched on (see `web/README.md`).

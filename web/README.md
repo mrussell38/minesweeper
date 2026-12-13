@@ -23,11 +23,18 @@ solver's Web Worker on file:// pages). Quick local test:
 - Touch: tap to reveal, hold to flag, or switch the "Tap: dig / Tap: flag" button.
 - Keys: N new game, P odds, H hint, A auto-solve, F dig/flag switch; arrows + Space / X on cells.
 
+## Hosting it on GitHub Pages
+`.github/workflows/pages.yml` publishes this folder to GitHub Pages on every push
+that changes `web/`. One-time setup: Settings > Pages > Source: "GitHub Actions"
+(on a free GitHub account the repository must be public for Pages). Then run the
+workflow once from the Actions tab ("Deploy web version to GitHub Pages" > Run
+workflow). The site appears at https://<user>.github.io/minesweeper/.
+
 ## Installing it as an app on a phone
-Service workers (offline play and "Add to Home Screen" as an app) don't run
-inside the claude.ai artifact viewer. To get that, put this `web/` folder on any
-static host with HTTPS (GitHub Pages, Netlify, Cloudflare Pages), open it on the
-phone, and use "Add to Home Screen" (iPhone: Share menu; Android Chrome: Install app).
+Open the Pages address on the phone and use "Add to Home Screen" (iPhone: Share
+menu; Android Chrome: Install app). It then opens full screen and works offline.
+Service workers don't run inside the claude.ai artifact viewer, so the installed,
+offline version only works from a normal web address like Pages.
 
 ## Test results (Dec 13 2026)
 - 600 positions from real games (9x9, 16x16, 16x30, wrong flags included):
