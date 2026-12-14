@@ -19,8 +19,8 @@ solver's Web Worker on file:// pages). Quick local test:
 - Difficulty levels: Easy 9x9/10, Medium 16x16/40, Hard 16x30/99, Opus 16x16/50
   (your original), Custom (up to 30x40). Wide boards stand on end on a phone held upright.
 - Chording: click or tap a number whose flags are placed to open the rest.
-- Best time per level (kept in this browser). Games that used Hint or Auto-Solve don't count.
-- Touch: tap to reveal, hold to flag, or switch the "Tap: dig / Tap: flag" button.
+- Best time per level (kept in this browser). Games where the odds were shown, or Hint or Auto-Solve was used, don't count. The odds start off in each new game.
+- Touch: tap to reveal, hold to flag, or press the Flag button so every tap flags (Dig switches back).
 - Keys: N new game, P odds, H hint, A auto-solve, F dig/flag switch; arrows + Space / X on cells.
 
 ## Hosting it on GitHub Pages

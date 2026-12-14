@@ -40,14 +40,21 @@ const check = (c, m) => { if (!c) { errors.push('CHECK FAILED: ' + m); console.l
   ptr(cell(cov), 'pointerdown', { button: 2 });
   check(G.flagged[cov] === 0, 'right-click removes the flag');
   // flag mode switch
-  d.getElementById('mode').click();
+  d.getElementById('mflag').click();
+  check(d.getElementById('mflag').getAttribute('aria-pressed') === 'true' && d.getElementById('mdig').getAttribute('aria-pressed') === 'false', 'Flag button shows as active');
   ptr(cell(cov), 'pointerdown', { pt: 'touch' }); ptr(cell(cov), 'pointerup', { pt: 'touch' });
-  check(G.flagged[cov] === 1, 'Tap: flag mode flags on tap');
-  d.getElementById('mode').click();
+  check(G.flagged[cov] === 1, 'Flag button: tap flags');
+  ptr(cell(cov), 'pointerdown', { pt: 'touch' }); await sleep(450); ptr(cell(cov), 'pointerup', { pt: 'touch' });
+  check(G.flagged[cov] === 1, 'Flag mode: hold does not reveal a flagged cell');
+  d.getElementById('mflag').click();
+  check(d.getElementById('mflag').getAttribute('aria-pressed') === 'true', 'pressing Flag again keeps flag mode');
+  d.getElementById('mdig').click();
+  check(d.getElementById('mdig').getAttribute('aria-pressed') === 'true' && d.getElementById('mflag').getAttribute('aria-pressed') === 'false', 'Dig button shows as active');
   ptr(cell(cov), 'pointerdown', { button: 2 });
   // odds overlay
   d.getElementById('showodds').click(); await sleep(30);
   check(d.querySelectorAll('.c.p').length > 0, 'odds overlay shows ' + d.querySelectorAll('.c.p').length + ' cells');
+  check(G.oddsUsed === true && /won.t count/.test(d.getElementById('msg').textContent), 'turning odds on marks the game as practice');
   // hint
   d.getElementById('hint').click(); await sleep(30);
   check(G.hint >= 0 && d.querySelector('.c.hint') && /row/.test(d.getElementById('msg').textContent), 'hint highlights a cell: ' + d.getElementById('msg').textContent.slice(0, 80));
@@ -69,12 +76,20 @@ const check = (c, m) => { if (!c) { errors.push('CHECK FAILED: ' + m); console.l
   // play perfectly to a win without hint -> hint was used, so play a new game for best time
   d.getElementById('face').click(); G = ms.game;
   check(G.first && G.moves.length === 0, 'face starts a new game');
+  check(!d.getElementById('showodds').checked && !G.oddsUsed, 'odds switch back off in a new game');
   ms.reveal(0); G = ms.game;
   for (let i = 0; i < G.n; i++) if (!G.mine[i] && !G.revealed[i]) ms.reveal(i);
   check(G.won && /Cleared/.test(d.getElementById('msg').textContent), 'clearing the board wins: ' + d.getElementById('msg').textContent);
   const best = JSON.parse(w.localStorage.getItem('ms-best-v1') || '{}');
   check(best.opus && best.opus.t >= 0, 'best time saved for Opus level');
   check(/no win yet/.test(d.getElementById('best').textContent) && d.getElementById('best').querySelector('b'), 'best times panel shows the time');
+  // a win with odds on doesn't set a best time
+  const before = JSON.stringify(best);
+  d.getElementById('face').click(); G = ms.game;
+  ms.reveal(0); G = ms.game;
+  d.getElementById('showodds').click(); await sleep(20);
+  for (let i = 0; i < G.n; i++) if (!G.mine[i] && !G.revealed[i]) ms.reveal(i);
+  check(G.won && /Odds were shown/.test(d.getElementById('msg').textContent) && w.localStorage.getItem('ms-best-v1') === before, 'win with odds on: no best time, says why');
   // difficulty levels
   for (const [id, r, c, m] of [['easy', 9, 9, 10], ['medium', 16, 16, 40], ['hard', 16, 30, 99]]) {
     d.querySelector(`[data-level="${id}"]`).click(); G = ms.game;

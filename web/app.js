@@ -42,7 +42,7 @@
   const $ = (id) => document.getElementById(id);
   const boardEl = $('board'), wrapEl = $('wrap'), msgEl = $('msg'), nextEl = $('nextmove');
   const minesEl = $('mines'), timeEl = $('time'), faceEl = $('face');
-  const modeBtn = $('mode'), hintBtn = $('hint'), autoBtn = $('auto'), anaBtn = $('analysis');
+  const digBtn = $('mdig'), flagBtn = $('mflag'), hintBtn = $('hint'), autoBtn = $('auto'), anaBtn = $('analysis');
   const oddsBox = $('showodds'), dlg = $('dlg'), dlgBody = $('dlgbody');
   hintBtn.innerHTML = ICON.bulb + 'Hint';
   anaBtn.innerHTML = ICON.chart + 'Analysis';
@@ -77,6 +77,7 @@
 
   function newGame(levelId) {
     if (levelId) { settings.level = levelId; store.set('ms-settings-v1', settings); }
+    settings.odds = false; oddsBox.checked = false;   // odds start off in every game
     const L = levelDef(settings.level);
     let rows = L.rows, cols = L.cols;
     // On a tall, narrow screen, stand wide boards on end so cells stay big.
@@ -91,7 +92,7 @@
       first: true, over: false, won: false, boom: -1,
       start: 0, elapsed: 0, gen: (G ? G.gen : 0) + 1,
       analysis: null, waiting: [], busy: false,
-      hint: -1, hintType: null, auto: false, autoUsed: false, hintUsed: false,
+      hint: -1, hintType: null, auto: false, autoUsed: false, hintUsed: false, oddsUsed: false,
       moves: [], guesses: 0, forced: 0, unrated: 0, chords: 0,
     };
     nbrs = buildNeighbors(rows, cols);
@@ -231,7 +232,7 @@
     stopAuto();
     renderAll();
     let record = '';
-    const eligible = !G.autoUsed && !G.hintUsed && G.level !== 'custom';
+    const eligible = !G.autoUsed && !G.hintUsed && !G.oddsUsed && G.level !== 'custom';
     if (eligible) {
       const prev = best[G.level];
       if (!prev || G.elapsed < prev.t) {
@@ -243,7 +244,7 @@
     }
     const t = G.elapsed.toFixed(1);
     nextEl.textContent = 'Cleared!'; nextEl.className = 'good';
-    setMsg(`<b>Cleared in ${t} s.</b>${record}${G.autoUsed ? ' Auto-Solve finished this one.' : G.hintUsed ? ' Hints used, so it doesn’t count for best times.' : ''}`);
+    setMsg(`<b>Cleared in ${t} s.</b>${record}${G.autoUsed ? ' Auto-Solve finished this one.' : G.hintUsed ? ' Hints used, so it doesn’t count for best times.' : G.oddsUsed ? ' Odds were shown, so it doesn’t count for best times.' : ''}`);
     buzz([20, 40, 20]);
     return true;
   }
@@ -483,9 +484,8 @@
     timeEl.innerHTML = ICON.clock + String(Math.min(t, 9999));
     const face = G.won ? 'win' : G.over ? 'lose' : 'play';
     if (faceEl._f !== face) { faceEl._f = face; faceEl.innerHTML = FACE[face]; }
-    modeBtn.innerHTML = tapMode === 'dig' ? ICON.dig + 'Tap: dig' : ICON.flag + 'Tap: flag';
-    modeBtn.dataset.mode = tapMode;
-    modeBtn.setAttribute('aria-pressed', tapMode === 'flag');
+    digBtn.setAttribute('aria-pressed', tapMode === 'dig');
+    flagBtn.setAttribute('aria-pressed', tapMode === 'flag');
   }
 
   function renderLevels() {
@@ -642,17 +642,24 @@
     e.preventDefault();
   });
 
+  // Odds are a practice aid: they start off in every new game, and a game
+  // where they were shown doesn't count for best times.
   function setOdds(on) {
-    settings.odds = on; store.set('ms-settings-v1', settings);
+    settings.odds = on; oddsBox.checked = on;
+    if (on && G && !G.over && !G.oddsUsed) {
+      G.oddsUsed = true;
+      setMsg('Odds are on for practice, so this game won’t count for best times.');
+    }
     if (on) { if (currentAnalysis()) renderAll(); else { renderAll(); requestAnalysis(); } }
     else renderAll();
   }
   function setMode(m) { tapMode = m; renderCounters(); }
 
-  oddsBox.checked = !!settings.odds;
+  settings.odds = false; oddsBox.checked = false;
   oddsBox.addEventListener('change', () => setOdds(oddsBox.checked));
   faceEl.addEventListener('click', () => newGame());
-  modeBtn.addEventListener('click', () => setMode(tapMode === 'dig' ? 'flag' : 'dig'));
+  digBtn.addEventListener('click', () => setMode('dig'));
+  flagBtn.addEventListener('click', () => setMode('flag'));
   hintBtn.addEventListener('click', hint);
   autoBtn.addEventListener('click', toggleAuto);
   anaBtn.addEventListener('click', showAnalysis);

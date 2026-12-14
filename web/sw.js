@@ -1,5 +1,5 @@
 /* Offline cache for the Minesweeper web app. Bump VERSION when files change. */
-const VERSION = 'ms-v1';
+const VERSION = 'ms-v2';
 const FILES = ['./', 'index.html', 'app.js', 'engine.js', 'worker.js', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
 

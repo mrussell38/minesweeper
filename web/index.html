@@ -78,8 +78,12 @@ h1 span{color:var(--red)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accentink)}
 .btn.stop{background:var(--red);border-color:var(--red);color:#fff}
 .btn svg{width:18px;height:18px}
-#mode{min-width:9.5em;justify-content:center}
-#mode[data-mode=flag]{background:var(--red);border-color:var(--red);color:#fff}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
+.seg .btn{border:0;border-radius:0;min-width:5.5em;justify-content:center}
+.seg .btn+.btn{border-left:1px solid var(--line)}
+.seg .btn[aria-pressed=false]{color:var(--soft)}
+#mdig[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#mflag[aria-pressed=true]{background:var(--red);color:#fff}
 #msg{min-height:1.5em;max-width:44rem;text-align:center;color:var(--soft);font-size:15px}
 #msg b{color:var(--ink)}
 .below{width:100%;max-width:56rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:12px;margin-top:6px}
@@ -126,7 +130,10 @@ dialog::backdrop{background:rgba(20,18,16,.55)}
     <div class="wrap" id="wrap"><div id="board" role="grid" aria-label="Minefield"></div></div>
     <div id="msg" aria-live="polite">Tap or click any cell to start. The first click is always safe.</div>
     <div class="controls">
-      <button class="btn" id="mode" data-mode="dig" title="Switch what a tap does (F)"></button>
+      <div class="seg" role="group" aria-label="What a tap or click does">
+        <button class="btn" id="mdig" aria-pressed="true" title="Tap or click to dig (F switches)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 3.5l6 6-2 2-6-6zM12.5 7.5L4 16l-.5 4.5L8 20l8.5-8.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Dig</button>
+        <button class="btn" id="mflag" aria-pressed="false" title="Tap or click to flag (F switches)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M8 3.5l10 4.2-10 4.3z" fill="currentColor"/><path d="M4 21h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Flag</button>
+      </div>
       <button class="btn primary" id="hint" title="Hint (H)"></button>
       <button class="btn" id="auto" title="Auto-solve (A)"></button>
       <button class="btn" id="analysis" title="Game analysis"></button>
@@ -137,19 +144,20 @@ dialog::backdrop{background:rgba(20,18,16,.55)}
     <div class="card">
       <h2>Best times</h2>
       <div class="best" id="best"></div>
-      <p>Games where you used Hint or Auto-Solve don't count.</p>
+      <p>Games where you turned on the odds, or used Hint or Auto-Solve, don't count.</p>
     </div>
     <div class="card">
       <h2>How to play</h2>
       <ul>
         <li><b>Mouse:</b> click to reveal, right-click to flag, click a number to clear around it once its flags are placed.</li>
-        <li><b>Touch:</b> tap to reveal, hold to flag, or switch the Dig / Flag button. Tap a number to clear around it.</li>
+        <li><b>Touch:</b> tap to reveal, hold to flag, or press Flag so every tap flags (Dig switches back). Tap a number to clear around it.</li>
         <li><b>Keys:</b> <kbd>N</kbd> new game, <kbd>P</kbd> odds, <kbd>H</kbd> hint, <kbd>A</kbd> auto-solve, <kbd>F</kbd> dig / flag. On a cell: arrows move, <kbd>Space</kbd> reveal, <kbd>X</kbd> flag.</li>
       </ul>
     </div>
     <div class="card">
       <h2>About the odds</h2>
       <p>Each number is the exact chance that a cell hides a mine, counted over every mine layout that fits the board and the mines left. A cell shows a check or a mine only when every layout agrees, so a 0.4% cell reads "&lt;1", never safe.</p>
+      <p>The odds are a practice aid. They start off in each new game, and a game where you turn them on doesn't count for best times.</p>
     </div>
   </section>
 </main>
